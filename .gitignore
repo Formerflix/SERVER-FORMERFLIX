@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/stream.db
+data/chunks/*
+data/avatars/*
+!data/avatars/.gitkeep
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+*.srt
+*.vtt
