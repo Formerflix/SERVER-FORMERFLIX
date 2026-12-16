@@ -1,974 +1,1495 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FORMERFLIX — Cine y Series</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORMERFLIX — Cine y Series en Tu Servidor</title>
   <style>
     :root {
-      --bg: #090a0f;
-      --surface: #141720;
-      --surface-2: #1c2130;
+      --bg: #080a0f;
+      --bg-elev: #111622;
+      --bg-card: #161d2c;
+      --bg-hover: #1d273b;
+      --text: #f4f7fb;
+      --muted: #98a4b8;
       --accent: #e50914;
       --accent-hover: #ff1e29;
-      --text: #f5f7fa;
-      --muted: #9aa3b2;
-      --border: #262c3d;
+      --border: rgba(255, 255, 255, 0.09);
+      --success: #16a34a;
+      --warning: #eab308;
+      --danger: #ef4444;
+      --radius: 12px;
     }
-    * { box-sizing: border-box; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #131b2e 0%, var(--bg) 52%);
       color: var(--text);
       min-height: 100vh;
+      line-height: 1.5;
     }
-    button, input, select, textarea { font-family: inherit; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
     .hidden { display: none !important; }
 
-    .btn {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 0.65rem 1.1rem;
-      border-radius: 8px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s;
+    /* Auth View */
+    .auth-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
     }
-    .btn:hover { filter: brightness(1.12); }
-    .btn-primary {
+
+    .auth-box {
+      width: 100%;
+      max-width: 430px;
+      background: rgba(17, 22, 34, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      font-size: 1.45rem;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .auth-sub {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 8px;
+      margin-bottom: 22px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .auth-tab {
+      background: transparent;
+      border: none;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--muted);
+      transition: 0.2s;
+    }
+
+    .auth-tab.active {
       background: var(--accent);
-      border-color: var(--accent);
       color: #fff;
     }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-sm { padding: 0.42rem 0.75rem; font-size: 0.85rem; }
+
     .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .field input, .field select, .field textarea {
       width: 100%;
-      background: var(--surface-2);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 0.75rem 0.9rem;
-      border-radius: 8px;
-      outline: none;
     }
-    .field:focus { border-color: var(--accent); }
 
-    #auth-view {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background: radial-gradient(circle at top, rgba(229,9,20,0.22), var(--bg) 60%);
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.12);
     }
-    .auth-top {
-      padding: 1.25rem 2rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .logo { font-size: 1.6rem; font-weight: 900; letter-spacing: 1px; color: var(--accent); }
-    .auth-center {
-      flex: 1;
-      display: grid;
-      place-items: center;
-      padding: 1.5rem;
-    }
-    .auth-card {
-      width: 100%;
-      max-width: 440px;
-      background: rgba(20, 23, 32, 0.94);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 2rem;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
-    }
-    .auth-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
-    .auth-tabs button { flex: 1; }
-    .stack { display: flex; flex-direction: column; gap: 0.85rem; }
-    .msg { font-size: 0.88rem; color: #fca5a5; min-height: 1.2rem; }
 
-    #profiles-view {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem 1rem;
-      text-align: center;
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
     }
-    .profiles-grid {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 1.5rem;
-      margin: 2rem 0;
-      max-width: 900px;
-    }
-    .profile-item { width: 130px; cursor: pointer; }
-    .avatar-box {
-      width: 120px;
-      height: 120px;
-      margin: 0 auto 0.65rem;
-      border-radius: 14px;
-      overflow: hidden;
-      background: var(--surface-2);
-      border: 2px solid transparent;
-      display: grid;
-      place-items: center;
-      font-size: 2.2rem;
-      transition: 0.18s;
-    }
-    .profile-item:hover .avatar-box { border-color: #fff; transform: scale(1.04); }
-    .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
 
-    .navbar {
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    .msg-error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+    }
+
+    .msg-ok {
+      background: rgba(22, 163, 74, 0.16);
+      border: 1px solid rgba(22, 163, 74, 0.4);
+      color: #bbf7d0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+    }
+
+    /* Top Navigation */
+    .topbar {
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(9, 10, 15, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: 0.85rem 2rem;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      gap: 14px;
+      padding: 14px 28px;
+      background: rgba(8, 10, 15, 0.88);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(14px);
     }
-    .nav-left { display: flex; align-items: center; gap: 1.5rem; }
-    .nav-links { display: flex; gap: 1rem; }
-    .nav-link {
-      background: none;
-      border: none;
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 7px 13px;
+      border-radius: 8px;
       color: var(--muted);
       font-weight: 600;
+      font-size: 0.9rem;
       cursor: pointer;
-      padding: 0.35rem 0.5rem;
-      border-radius: 6px;
-    }
-    .nav-link.active, .nav-link:hover { color: #fff; }
-    .nav-right { display: flex; align-items: center; gap: 0.75rem; }
-    .nav-avatar {
-      width: 34px; height: 34px; border-radius: 6px; object-fit: cover;
-      background: var(--surface-2); display: inline-grid; place-items: center;
     }
 
+    .nav-btn:hover, .nav-btn.active {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--border);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      width: 220px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+    }
+
+    .role-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .role-admin {
+      background: rgba(229, 9, 20, 0.22);
+      color: #fda4af;
+      border: 1px solid rgba(229, 9, 20, 0.45);
+    }
+
+    .role-user {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px 28px 60px;
+    }
+
+    /* Hero Banner */
     .hero {
       position: relative;
-      min-height: 54vh;
-      max-height: 70vh;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: linear-gradient(120deg, #172136 0%, #0e1320 65%, #190c12 100%);
+      min-height: 320px;
       display: flex;
       align-items: flex-end;
-      padding: 3rem 2rem;
-      background-size: cover;
-      background-position: center;
+      margin-bottom: 30px;
     }
-    .hero::before {
-      content: "";
+
+    .hero-bg {
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, rgba(9,10,15,0.92) 0%, rgba(9,10,15,0.45) 55%, rgba(9,10,15,0.2) 100%),
-                  linear-gradient(0deg, var(--bg) 0%, transparent 55%);
+      background-size: cover;
+      background-position: center;
+      opacity: 0.34;
+      mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.2));
     }
-    .hero-content { position: relative; z-index: 2; max-width: 600px; }
-    .hero-title { font-size: clamp(1.8rem, 4vw, 3.2rem); margin: 0 0 0.6rem; font-weight: 900; }
-    .hero-desc { color: #d1d5db; line-height: 1.5; margin: 0 0 1.2rem; }
-    .hero-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 
-    .section { padding: 1.5rem 2rem; }
-    .section-title { font-size: 1.2rem; font-weight: 700; margin: 0 0 1rem; }
-    .row-scroll {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(150px, 1fr);
-      gap: 1rem;
-      overflow-x: auto;
-      padding-bottom: 0.5rem;
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      padding: 32px;
+      max-width: 680px;
     }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      cursor: pointer;
-      transition: 0.18s;
-    }
-    .card:hover { transform: translateY(-4px); border-color: var(--accent); }
-    .card-poster { aspect-ratio: 2/3; background: var(--surface-2); position: relative; }
-    .card-poster img { width: 100%; height: 100%; object-fit: cover; }
-    .card-body { padding: 0.7rem; }
-    .card-title { font-weight: 700; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .card-sub { font-size: 0.78rem; color: var(--muted); margin-top: 0.2rem; }
 
-    #player-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(0,0,0,0.94);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 1rem;
-      overflow-y: auto;
+    .hero-tag {
+      display: inline-block;
+      background: rgba(229, 9, 20, 0.18);
+      border: 1px solid rgba(229, 9, 20, 0.45);
+      color: #fecdd3;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
     }
-    .player-controls-bar {
+
+    .hero h1 {
+      font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+
+    .hero p {
+      color: #d4dce8;
+      font-size: 0.96rem;
+      margin-bottom: 18px;
+    }
+
+    .hero-actions {
       display: flex;
+      gap: 12px;
       flex-wrap: wrap;
-      gap: 0.75rem;
+    }
+
+    /* Sections & Media Grid */
+    .section {
+      margin-bottom: 34px;
+    }
+
+    .section-header {
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 0.75rem 1rem;
-      border-radius: 10px;
-      margin-top: 0.75rem;
+      margin-bottom: 14px;
     }
-    .player-select-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      align-items: center;
-    }
-    .player-select-group label {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .player-select-group select {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.35rem 0.6rem;
-    }
-    #player-modal video { width: 100%; max-height: 76vh; background: #000; border-radius: 10px; }
 
-    .admin-layout {
-      display: grid;
-      grid-template-columns: 240px 1fr;
-      min-height: calc(100vh - 64px);
+    .section-title {
+      font-size: 1.18rem;
+      font-weight: 700;
     }
-    .admin-side {
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-      padding: 1.25rem;
+
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 18px;
+    }
+
+    .media-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s, background 0.2s;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
     }
-    .admin-main { padding: 1.75rem; max-width: 1300px; width: 100%; }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 1rem;
-      margin-bottom: 1.75rem;
+
+    .media-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.24);
+      background: var(--bg-hover);
     }
-    .stat-card {
-      background: var(--surface);
+
+    .poster-wrap {
+      position: relative;
+      aspect-ratio: 2 / 3;
+      background: #0d121c;
+      overflow: hidden;
+    }
+
+    .poster-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .poster-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      color: var(--muted);
+      background: linear-gradient(145deg, #161f33, #0c1019);
+    }
+
+    .poster-type-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(8, 10, 15, 0.84);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.15rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
     }
-    .stat-val { font-size: 1.8rem; font-weight: 800; margin-top: 0.35rem; }
-    .panel-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.25rem;
-      margin-bottom: 1.5rem;
+
+    .progress-track {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      width: 100%;
     }
-    .form-grid {
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+    }
+
+    .card-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .card-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Admin Studio */
+    .admin-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 0.85rem;
+      gap: 16px;
+      margin-bottom: 24px;
     }
-    .progress-bar-wrap {
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+
+    .panel-card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+    }
+
+    .form-2col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .tmdb-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .tmdb-results {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .tmdb-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .tmdb-item:hover {
+      border-color: var(--accent);
+    }
+
+    .tmdb-item img {
+      width: 44px;
+      height: 66px;
+      object-fit: cover;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
       width: 100%;
-      height: 10px;
-      background: var(--surface-2);
-      border-radius: 999px;
-      overflow: hidden;
-      margin-top: 0.65rem;
+      border-collapse: collapse;
+      font-size: 0.88rem;
     }
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      transition: width 0.15s;
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
     }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 0.65rem; border-bottom: 1px solid var(--border); }
 
-    .mobile-bottom-nav { display: none; }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
 
-    @media (max-width: 820px) {
-      .navbar { padding: 0.75rem 1rem; }
-      .nav-links { display: none; }
-      .section { padding: 1rem 1rem 5rem; }
-      .hero { min-height: 44vh; padding: 1.5rem 1rem; }
-      .admin-layout { grid-template-columns: 1fr; }
-      .admin-side { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
-      .mobile-bottom-nav {
-        display: flex;
-        position: fixed;
-        bottom: 0; left: 0; right: 0;
-        z-index: 35;
-        background: rgba(14, 17, 26, 0.96);
-        border-top: 1px solid var(--border);
-        justify-content: space-around;
-        padding: 0.5rem 0;
-      }
-      .mobile-bottom-nav button {
-        background: none; border: none; color: var(--muted);
-        font-size: 0.78rem; font-weight: 600; cursor: pointer;
-      }
-      .mobile-bottom-nav button.active { color: var(--accent); }
+    /* Player Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 6, 10, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 980px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .player-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin: 14px 0;
+    }
+
+    .empty-state {
+      background: var(--bg-elev);
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
+  <!-- PANTALLA DE LOGIN / REGISTRO -->
+  <section id="auth-view" class="auth-shell">
+    <div class="auth-box">
+      <div class="brand">FORMERFLIX</div>
+      <p class="auth-sub">Servidor privado de películas y series. Inicia sesión o crea tu cuenta de usuario.</p>
 
-  <!-- VISTA 1: LOGIN / REGISTRO -->
-  <section id="auth-view">
-    <div class="auth-top">
-      <div class="logo">FORMERFLIX</div>
-      <span style="color:var(--muted);font-size:0.85rem;">Red Local · TV · PC · Móvil</span>
-    </div>
-    <div class="auth-center">
-      <div class="auth-card">
-        <div class="auth-tabs">
-          <button class="btn btn-primary" id="tab-login">Iniciar sesión</button>
-          <button class="btn" id="tab-register">Crear cuenta</button>
-        </div>
-
-        <form id="login-form" class="stack">
-          <input class="field" id="login-id" placeholder="Correo o usuario" required />
-          <input class="field" type="password" id="login-pass" placeholder="Contraseña" required />
-          <button class="btn btn-primary" type="submit">Entrar a FORMERFLIX</button>
-        </form>
-
-        <form id="register-form" class="stack hidden">
-          <input class="field" id="reg-user" placeholder="Nombre de perfil / usuario" required />
-          <input class="field" type="email" id="reg-email" placeholder="Correo electrónico" required />
-          <input class="field" type="password" id="reg-pass" placeholder="Crea una contraseña" required />
-          <button class="btn btn-primary" type="submit">Registrarme</button>
-        </form>
-
-        <div id="auth-msg" class="msg"></div>
+      <div class="auth-tabs">
+        <button id="tab-login" class="auth-tab active" type="button">Iniciar sesión</button>
+        <button id="tab-register" class="auth-tab" type="button">Registrarse</button>
       </div>
+
+      <div id="auth-alert" class="msg-error hidden"></div>
+
+      <form id="login-form">
+        <div class="field">
+          <label for="login-identifier">Usuario o correo electrónico</label>
+          <input id="login-identifier" type="text" required placeholder="admin o tu@correo.com" />
+        </div>
+        <div class="field">
+          <label for="login-password">Contraseña</label>
+          <input id="login-password" type="password" required placeholder="••••••••" />
+        </div>
+        <button class="btn btn-primary" style="width:100%" type="submit">Entrar a FORMERFLIX</button>
+      </form>
+
+      <form id="register-form" class="hidden">
+        <div class="field">
+          <label for="reg-username">Nombre de usuario</label>
+          <input id="reg-username" type="text" required placeholder="Ej. Carlos" />
+        </div>
+        <div class="field">
+          <label for="reg-email">Correo electrónico</label>
+          <input id="reg-email" type="email" required placeholder="carlos@ejemplo.com" />
+        </div>
+        <div class="field">
+          <label for="reg-password">Contraseña (mínimo 6 caracteres)</label>
+          <input id="reg-password" type="password" minlength="6" required placeholder="••••••••" />
+        </div>
+        <button class="btn btn-primary" style="width:100%" type="submit">Crear cuenta de usuario</button>
+      </form>
     </div>
   </section>
 
-  <!-- VISTA 2: SELECTOR DE PERFILES -->
-  <section id="profiles-view" class="hidden">
-    <div class="logo" style="margin-bottom:0.5rem;">FORMERFLIX</div>
-    <h1 style="margin:0;font-size:2rem;">¿Quién está viendo?</h1>
-    <div id="profiles-list" class="profiles-grid"></div>
-    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;justify-content:center;">
-      <label class="btn btn-sm">
-        Subir mi foto de perfil
-        <input type="file" id="avatar-input" accept="image/*" hidden />
-      </label>
-      <button class="btn btn-sm hidden" id="go-admin-from-profiles">Panel de Administrador</button>
-      <button class="btn btn-sm" id="logout-btn-1">Cerrar sesión</button>
-    </div>
-  </section>
-
-  <!-- VISTA 3 + 4: APP PRINCIPAL Y PANEL ADMIN -->
-  <div id="app-shell" class="hidden">
-    <header class="navbar">
+  <!-- APLICACIÓN PRINCIPAL -->
+  <section id="app-view" class="hidden">
+    <header class="topbar">
       <div class="nav-left">
-        <div class="logo">FORMERFLIX</div>
-        <div class="nav-links">
-          <button class="nav-link active" data-nav="home">Inicio</button>
-          <button class="nav-link" data-nav="movie">Películas</button>
-          <button class="nav-link" data-nav="tv">Series</button>
-          <button class="nav-link" data-nav="watchlist">Mi lista</button>
-          <button class="nav-link hidden" id="nav-admin" data-nav="admin">Admin</button>
-        </div>
+        <div class="brand">FORMERFLIX</div>
+        <nav class="nav-links">
+          <button class="nav-btn active" data-nav="catalog" data-filter="" type="button">Inicio</button>
+          <button class="nav-btn" data-nav="catalog" data-filter="movie" type="button">Películas</button>
+          <button class="nav-btn" data-nav="catalog" data-filter="series" type="button">Series</button>
+          <button id="nav-admin" class="nav-btn hidden" data-nav="admin" type="button">Panel Admin</button>
+        </nav>
       </div>
+
       <div class="nav-right">
-        <input class="field" id="search-input" placeholder="Buscar..." style="max-width:190px;padding:0.42rem 0.75rem;" />
-        <button class="btn btn-sm" id="switch-profile-btn" style="display:flex;align-items:center;gap:0.45rem;">
-          <span class="nav-avatar" id="nav-avatar-box">👤</span>
-          <span id="nav-username">Usuario</span>
-        </button>
+        <input id="search-input" class="search-input" type="search" placeholder="Buscar título o género..." />
+        <div class="user-pill">
+          <span id="current-username">Usuario</span>
+          <span id="current-role-badge" class="role-badge role-user">USER</span>
+        </div>
+        <button id="logout-btn" class="btn btn-ghost" type="button">Salir</button>
       </div>
     </header>
 
-    <main id="catalog-view">
-      <section id="hero" class="hero">
-        <div class="hero-content">
-          <h1 id="hero-title" class="hero-title">Bienvenido a FORMERFLIX</h1>
-          <p id="hero-desc" class="hero-desc">Sube películas y series desde el panel de administrador con metadatos de TMDb.</p>
-          <div class="hero-actions">
-            <button class="btn btn-primary" id="hero-play">▶ Reproducir</button>
-            <button class="btn" id="hero-list">+ Mi lista</button>
+    <main class="container">
+      <!-- VISTA DE CATÁLOGO -->
+      <div id="catalog-view">
+        <div id="hero-banner" class="hero">
+          <div id="hero-bg" class="hero-bg"></div>
+          <div class="hero-content">
+            <span id="hero-tag" class="hero-tag">Destacado del servidor</span>
+            <h1 id="hero-title">Tu biblioteca multimedia privada</h1>
+            <p id="hero-desc">Reproduce películas y series subidas directamente al servidor con seguimiento de progreso por cuenta.</p>
+            <div class="hero-actions">
+              <button id="hero-play-btn" class="btn btn-primary hidden" type="button">Reproducir ahora</button>
+              <button id="hero-admin-cta" class="btn btn-ghost hidden" type="button">Subir película o serie</button>
+            </div>
           </div>
         </div>
-      </section>
 
-      <section id="sec-continue" class="section hidden">
-        <h2 class="section-title">Continuar viendo</h2>
-        <div id="row-continue" class="row-scroll"></div>
-      </section>
-
-      <section class="section">
-        <h2 id="main-row-title" class="section-title">Todo el catálogo</h2>
-        <div id="row-main" class="row-scroll"></div>
-      </section>
-    </main>
-
-    <!-- PANEL ADMINISTRADOR (SOLO ROL ADMIN) -->
-    <section id="admin-view" class="admin-layout hidden">
-      <aside class="admin-side">
-        <button class="btn btn-primary btn-sm" data-admin-tab="overview">Dashboard</button>
-        <button class="btn btn-sm" data-admin-tab="upload">Subir + TMDb</button>
-        <button class="btn btn-sm" data-admin-tab="users">Usuarios</button>
-        <button class="btn btn-sm" data-admin-tab="media">Contenido</button>
-        <button class="btn btn-sm" id="back-to-site">Volver a FORMERFLIX</button>
-      </aside>
-
-      <div class="admin-main">
-        <div class="stats-grid">
-          <div class="stat-card"><div style="color:var(--muted)">Usuarios</div><div id="st-users" class="stat-val">0</div></div>
-          <div class="stat-card"><div style="color:var(--muted)">Películas</div><div id="st-movies" class="stat-val">0</div></div>
-          <div class="stat-card"><div style="color:var(--muted)">Episodios</div><div id="st-episodes" class="stat-val">0</div></div>
-          <div class="stat-card"><div style="color:var(--muted)">Reproducciones</div><div id="st-views" class="stat-val">0</div></div>
+        <div id="continue-section" class="section hidden">
+          <div class="section-header">
+            <h2 class="section-title">Seguir viendo</h2>
+          </div>
+          <div id="continue-grid" class="media-grid"></div>
         </div>
 
-        <div id="admin-tab-upload" class="panel-box">
-          <h2 style="margin-top:0;">Enlace con TMDb y subida de vídeo por bloques</h2>
-          <p id="sys-status-note" style="color:var(--muted);font-size:0.85rem;"></p>
-          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-bottom:1rem;">
-            <input class="field" id="tmdb-key-input" placeholder="Pega aquí tu API Key de TMDb..." style="max-width:320px;" />
-            <button class="btn btn-sm" id="save-tmdb-key">Guardar API Key</button>
-            <span id="tmdb-status" style="color:var(--muted);align-self:center;font-size:0.85rem;"></span>
+        <div id="watchlist-section" class="section hidden">
+          <div class="section-header">
+            <h2 class="section-title">Mi lista</h2>
           </div>
+          <div id="watchlist-grid" class="media-grid"></div>
+        </div>
 
-          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-bottom:1rem;">
-            <select class="field" id="tmdb-type" style="max-width:150px;">
-              <option value="movie">Película</option>
-              <option value="tv">Serie</option>
-            </select>
-            <input class="field" id="tmdb-query" placeholder="Buscar título en TMDb..." style="max-width:300px;" />
-            <button class="btn btn-primary btn-sm" id="tmdb-search-btn">Buscar en TMDb</button>
+        <div class="section">
+          <div class="section-header">
+            <h2 id="main-grid-title" class="section-title">Todo el catálogo</h2>
           </div>
-          <div id="tmdb-results" style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.25rem;"></div>
+          <div id="catalog-grid" class="media-grid"></div>
+        </div>
+      </div>
 
-          <form id="upload-form" class="form-grid">
-            <input class="field" name="title" id="up-title" placeholder="Título" required />
-            <select class="field" name="media_type" id="up-type">
-              <option value="movie">Película</option>
-              <option value="tv">Episodio de serie</option>
-            </select>
-            <input class="field" name="series_name" id="up-series" placeholder="Nombre de la serie (si aplica)" />
-            <input class="field" type="number" name="season_num" id="up-season" value="1" min="1" placeholder="Temporada" />
-            <input class="field" type="number" name="episode_num" id="up-episode" value="1" min="1" placeholder="Episodio" />
-            <input class="field" name="release_year" id="up-year" placeholder="Año" />
-            <input class="field" name="genres" id="up-genres" placeholder="Géneros" />
-            <input class="field" name="rating" id="up-rating" placeholder="Nota (ej. 8.4)" />
-            <input class="field" name="poster_url" id="up-poster" placeholder="URL Póster TMDb" />
-            <input class="field" name="backdrop_url" id="up-backdrop" placeholder="URL Banner TMDb" />
-            <input class="field" type="file" id="up-video-file" accept="video/*,.mkv,.mp4,.avi,.mov,.webm" required />
-            <textarea class="field" name="overview" id="up-overview" rows="2" placeholder="Sinopsis..." style="grid-column:1/-1;"></textarea>
-            <div style="grid-column:1/-1;">
-              <button class="btn btn-primary" id="upload-submit-btn" type="submit">Subir y publicar en FORMERFLIX</button>
-              <span id="upload-msg" style="margin-left:0.75rem;font-size:0.9rem;"></span>
-              <div id="upload-progress-wrap" class="progress-bar-wrap hidden">
-                <div id="upload-progress-fill" class="progress-bar-fill"></div>
+      <!-- VISTA DE ADMINISTRACIÓN (SOLO ROL ADMIN) -->
+      <div id="admin-view" class="hidden">
+        <div class="admin-grid">
+          <div class="stat-card">
+            <div class="stat-label">Motor de base de datos</div>
+            <div id="stat-engine" class="stat-value">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Títulos publicados</div>
+            <div id="stat-media" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Cuentas registradas</div>
+            <div id="stat-users" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Carpeta multimedia</div>
+            <div id="stat-media-root" class="stat-value" style="font-size:1rem;word-break:break-all;">/srv/media</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2>Subir película o episodio de serie</h2>
+          <div id="upload-alert" class="hidden"></div>
+
+          <div class="tmdb-box">
+            <div class="form-2col">
+              <div class="field" style="margin-bottom:0">
+                <label for="tmdb-query">Autocompletar desde TMDb (opcional)</label>
+                <input id="tmdb-query" type="text" placeholder="Ej. Inception, Breaking Bad..." />
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label for="tmdb-type">Tipo en TMDb</label>
+                <select id="tmdb-type">
+                  <option value="movie">Película</option>
+                  <option value="series">Serie</option>
+                </select>
               </div>
             </div>
+            <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+              <button id="tmdb-search-btn" class="btn btn-ghost" type="button">Buscar en TMDb</button>
+            </div>
+            <div id="tmdb-results" class="tmdb-results"></div>
+          </div>
+
+          <form id="upload-form">
+            <div class="form-2col">
+              <div class="field">
+                <label for="up-type">Tipo de contenido</label>
+                <select id="up-type">
+                  <option value="movie">Película</option>
+                  <option value="series">Serie (episodio)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="up-title">Título</label>
+                <input id="up-title" type="text" required placeholder="Título de la película o episodio" />
+              </div>
+            </div>
+
+            <div id="series-fields" class="form-2col hidden">
+              <div class="field">
+                <label for="up-series-name">Nombre de la serie</label>
+                <input id="up-series-name" type="text" placeholder="Ej. Dark" />
+              </div>
+              <div class="field">
+                <label for="up-season">Temporada</label>
+                <input id="up-season" type="number" min="1" value="1" />
+              </div>
+              <div class="field">
+                <label for="up-episode">Episodio</label>
+                <input id="up-episode" type="number" min="1" value="1" />
+              </div>
+            </div>
+
+            <div class="form-2col">
+              <div class="field">
+                <label for="up-year">Año</label>
+                <input id="up-year" type="text" placeholder="2025" />
+              </div>
+              <div class="field">
+                <label for="up-genres">Géneros</label>
+                <input id="up-genres" type="text" placeholder="Ciencia ficción, Drama" />
+              </div>
+              <div class="field">
+                <label for="up-rating">Puntuación</label>
+                <input id="up-rating" type="text" placeholder="8.5/10" />
+              </div>
+            </div>
+
+            <div class="form-2col">
+              <div class="field">
+                <label for="up-poster">URL de póster (opcional)</label>
+                <input id="up-poster" type="url" placeholder="https://..." />
+              </div>
+              <div class="field">
+                <label for="up-backdrop">URL de portada panorámica (opcional)</label>
+                <input id="up-backdrop" type="url" placeholder="https://..." />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="up-overview">Sinopsis</label>
+              <textarea id="up-overview" rows="3" placeholder="Descripción breve..."></textarea>
+            </div>
+
+            <div class="field">
+              <label for="up-file">Archivo de vídeo (.mp4, .mkv, .webm...)</label>
+              <input id="up-file" type="file" accept="video/*,.mkv" required />
+            </div>
+
+            <div id="upload-progress-wrap" class="hidden" style="margin-bottom:14px;">
+              <div class="progress-track">
+                <div id="upload-progress-bar" class="progress-fill" style="width:0%"></div>
+              </div>
+              <small id="upload-progress-text" style="color:var(--muted)"></small>
+            </div>
+
+            <button id="upload-submit-btn" class="btn btn-primary" type="submit">Subir y publicar en catálogo</button>
           </form>
         </div>
 
-        <div id="admin-tab-users" class="panel-box">
-          <h2 style="margin-top:0;">Usuarios registrados</h2>
-          <div style="overflow-x:auto;">
+        <div class="panel-card">
+          <h2>Configuración de TMDb</h2>
+          <div class="form-2col">
+            <div class="field" style="margin-bottom:0">
+              <label for="cfg-tmdb-key">TMDB API Key</label>
+              <input id="cfg-tmdb-key" type="password" placeholder="Pega aquí tu API Key de TMDb" />
+            </div>
+            <div class="field" style="margin-bottom:0;display:flex;align-items:flex-end;">
+              <button id="save-tmdb-btn" class="btn btn-ghost" type="button">Guardar clave TMDb</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2>Contenido publicado</h2>
+          <div class="table-wrap">
             <table>
-              <thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
-              <tbody id="users-tbody"></tbody>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Título</th>
+                  <th>Tipo</th>
+                  <th>Tamaño</th>
+                  <th>Vistas</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="admin-media-tbody"></tbody>
             </table>
           </div>
         </div>
 
-        <div id="admin-tab-media" class="panel-box">
-          <h2 style="margin-top:0;">Biblioteca actual</h2>
-          <div style="overflow-x:auto;">
+        <div class="panel-card">
+          <h2>Cuentas de usuarios</h2>
+          <div class="table-wrap">
             <table>
-              <thead><tr><th>Título</th><th>Tipo</th><th>Tamaño</th><th>Vistas</th><th>Acción</th></tr></thead>
-              <tbody id="media-tbody"></tbody>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Usuario</th>
+                  <th>Correo</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-tbody"></tbody>
             </table>
           </div>
         </div>
       </div>
-    </section>
+    </main>
+  </section>
 
-    <nav class="mobile-bottom-nav">
-      <button class="active" data-nav="home">Inicio</button>
-      <button data-nav="movie">Películas</button>
-      <button data-nav="tv">Series</button>
-      <button data-nav="watchlist">Mi lista</button>
-      <button class="hidden" id="mob-admin" data-nav="admin">Admin</button>
-    </nav>
-  </div>
+  <!-- MODAL DE REPRODUCCIÓN -->
+  <div id="player-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h2 id="player-title">Reproduciendo</h2>
+        <button id="close-player-btn" class="btn btn-ghost" type="button">Cerrar</button>
+      </div>
 
-  <!-- REPRODUCTOR CON CONTROLES DE IDIOMA / CALIDAD / VELOCIDAD -->
-  <div id="player-modal" class="hidden">
-    <div style="max-width:1120px;width:100%;margin:0 auto;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;">
-        <strong id="player-title">Reproduciendo</strong>
-        <button class="btn btn-sm" id="close-player">Cerrar ✕</button>
+      <video id="video-el" controls preload="metadata" style="width:100%;max-height:58vh;background:#000;border-radius:12px;"></video>
+
+      <div class="player-controls">
+        <label style="font-size:0.85rem;color:var(--muted);">
+          Audio:
+          <select id="audio-select" class="btn btn-ghost" style="padding:6px 10px;"></select>
+        </label>
+        <label style="font-size:0.85rem;color:var(--muted);">
+          Calidad:
+          <select id="quality-select" class="btn btn-ghost" style="padding:6px 10px;">
+            <option value="original">Original (rápido)</option>
+            <option value="720p">720p</option>
+            <option value="480p">480p</option>
+          </select>
+        </label>
+        <button id="watchlist-toggle-btn" class="btn btn-ghost" type="button">Añadir a Mi lista</button>
       </div>
-      <video id="video-el" controls preload="metadata"></video>
-      <div class="player-controls-bar">
-        <div class="player-select-group">
-          <label id="audio-control-wrap" class="hidden">
-            Idioma / Audio:
-            <select id="audio-select"></select>
-          </label>
-          <label>
-            Calidad:
-            <select id="quality-select">
-              <option value="original">Original (Sin pérdida)</option>
-              <option value="1080p">1080p</option>
-              <option value="720p">720p</option>
-              <option value="480p">480p</option>
-            </select>
-          </label>
-          <label>
-            Velocidad:
-            <select id="speed-select">
-              <option value="0.75">0.75x</option>
-              <option value="1" selected>1x (Normal)</option>
-              <option value="1.25">1.25x</option>
-              <option value="1.5">1.5x</option>
-              <option value="2">2x</option>
-            </select>
-          </label>
-        </div>
-        <span id="tracks-summary" style="font-size:0.8rem;color:var(--muted);"></span>
-      </div>
+
+      <p id="player-meta" style="font-size:0.85rem;color:var(--muted);margin-bottom:8px;"></p>
+      <p id="player-overview" style="font-size:0.93rem;color:#dce4f0;"></p>
     </div>
   </div>
 
   <script>
-    let currentUser = null;
-    let catalog = [];
-    let currentFilter = "home";
-    let heroItem = null;
-    let activePlayingItem = null;
+    const state = {
+      user: null,
+      items: [],
+      filterType: "",
+      searchQuery: "",
+      currentMedia: null,
+      lastProgressSent: 0
+    };
 
     const $ = (id) => document.getElementById(id);
 
-    function showView(name) {
-      $("auth-view").classList.toggle("hidden", name !== "auth");
-      $("profiles-view").classList.toggle("hidden", name !== "profiles");
-      $("app-shell").classList.toggle("hidden", name !== "app");
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        credentials: "same-origin",
+        ...opts
+      });
+      const contentType = res.headers.get("content-type") || "";
+      const data = contentType.includes("application/json") ? await res.json() : {};
+      if (!res.ok) {
+        throw new Error(data.detail || `Error HTTP ${res.status}`);
+      }
+      return data;
     }
 
-    function setSection(section) {
-      const isAdmin = section === "admin" && currentUser?.role === "admin";
-      $("catalog-view").classList.toggle("hidden", isAdmin);
-      $("admin-view").classList.toggle("hidden", !isAdmin);
-      document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === section));
-      if (isAdmin) {
-        loadAdmin();
+    function setAuthAlert(msg) {
+      const el = $("auth-alert");
+      if (!msg) {
+        el.classList.add("hidden");
+        el.textContent = "";
       } else {
-        currentFilter = section === "admin" ? "home" : section;
-        renderCatalog();
+        el.classList.remove("hidden");
+        el.textContent = msg;
       }
     }
 
-    $("tab-login").onclick = () => {
-      $("tab-login").classList.add("btn-primary");
-      $("tab-register").classList.remove("btn-primary");
-      $("login-form").classList.remove("hidden");
-      $("register-form").classList.add("hidden");
-      $("auth-msg").textContent = "";
+    function setUploadAlert(msg, ok = false) {
+      const el = $("upload-alert");
+      if (!msg) {
+        el.className = "hidden";
+        el.textContent = "";
+        return;
+      }
+      el.className = ok ? "msg-ok" : "msg-error";
+      el.textContent = msg;
+    }
+
+    function switchAuthTab(mode) {
+      const isLogin = mode === "login";
+      $("tab-login").classList.toggle("active", isLogin);
+      $("tab-register").classList.toggle("active", !isLogin);
+      $("login-form").classList.toggle("hidden", !isLogin);
+      $("register-form").classList.toggle("hidden", isLogin);
+      setAuthAlert("");
+    }
+
+    async function bootSession() {
+      try {
+        const me = await api("/api/me");
+        state.user = me;
+        enterApp();
+      } catch {
+        state.user = null;
+        $("app-view").classList.add("hidden");
+        $("auth-view").classList.remove("hidden");
+      }
+    }
+
+    function enterApp() {
+      $("auth-view").classList.add("hidden");
+      $("app-view").classList.remove("hidden");
+
+      $("current-username").textContent = state.user.username;
+      const badge = $("current-role-badge");
+      const isAdmin = state.user.role === "admin";
+      badge.textContent = isAdmin ? "ADMIN" : "USER";
+      badge.className = `role-badge ${isAdmin ? "role-admin" : "role-user"}`;
+
+      $("nav-admin").classList.toggle("hidden", !isAdmin);
+      $("hero-admin-cta").classList.toggle("hidden", !isAdmin);
+
+      showNav("catalog", "");
+    }
+
+    function showNav(viewName, filterType = "") {
+      if (viewName === "admin" && state.user?.role !== "admin") {
+        viewName = "catalog";
+      }
+      state.filterType = filterType;
+
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        const bNav = b.dataset.nav;
+        const bFilter = b.dataset.filter || "";
+        const active = bNav === viewName && (viewName !== "catalog" || bFilter === state.filterType);
+        b.classList.toggle("active", active);
+      });
+
+      if (viewName === "admin") {
+        $("catalog-view").classList.add("hidden");
+        $("admin-view").classList.remove("hidden");
+        loadAdminOverview();
+      } else {
+        $("admin-view").classList.add("hidden");
+        $("catalog-view").classList.remove("hidden");
+        loadCatalog();
+      }
+    }
+
+    function createMediaCard(item) {
+      const card = document.createElement("div");
+      card.className = "media-card";
+      card.onclick = () => openPlayer(item.id);
+
+      const badgeText = item.media_type === "series"
+        ? `S${String(item.season_num).padStart(2, "0")}E${String(item.episode_num).padStart(2, "0")}`
+        : "Película";
+
+      const posterHtml = item.poster_url
+        ? `<img src="${escapeAttr(item.poster_url)}" alt="${escapeAttr(item.title)}" loading="lazy" />`
+        : `<div class="poster-placeholder"><strong>${escapeHtml(item.title)}</strong><span>${badgeText}</span></div>`;
+
+      const progBar = item.progress_pct > 0
+        ? `<div class="progress-track"><div class="progress-fill" style="width:${item.progress_pct}%"></div></div>`
+        : "";
+
+      const subLabel = item.media_type === "series" && item.series_name
+        ? item.series_name
+        : (item.release_year || "Servidor");
+
+      card.innerHTML = `
+        <div class="poster-wrap">
+          ${posterHtml}
+          <span class="poster-type-badge">${badgeText}</span>
+        </div>
+        ${progBar}
+        <div class="card-body">
+          <div class="card-title" title="${escapeAttr(item.title)}">${escapeHtml(item.title)}</div>
+          <div class="card-meta">
+            <span>${escapeHtml(subLabel)}</span>
+            <span>${item.rating ? "★ " + escapeHtml(item.rating) : ""}</span>
+          </div>
+        </div>
+      `;
+      return card;
+    }
+
+    function renderHero(items) {
+      const featured = items.find((x) => x.backdrop_url || x.poster_url) || items[0];
+      const bgEl = $("hero-bg");
+      if (featured) {
+        const imgUrl = featured.backdrop_url || featured.poster_url;
+        bgEl.style.backgroundImage = imgUrl ? `url("${imgUrl.replace(/"/g, "")}")` : "none";
+        $("hero-tag").textContent = featured.media_type === "series" ? "Serie en catálogo" : "Película en catálogo";
+        $("hero-title").textContent = featured.title;
+        $("hero-desc").textContent = featured.overview || "Disponible para reproducir en tu servidor FORMERFLIX.";
+        $("hero-play-btn").classList.remove("hidden");
+        $("hero-play-btn").onclick = () => openPlayer(featured.id);
+      } else {
+        bgEl.style.backgroundImage = "none";
+        $("hero-tag").textContent = "FORMERFLIX";
+        $("hero-title").textContent = "Aún no hay contenido publicado";
+        $("hero-desc").textContent = state.user?.role === "admin"
+          ? "Usa el Panel Admin para subir tu primera película o episodio de serie."
+          : "El administrador todavía no ha publicado películas o series.";
+        $("hero-play-btn").classList.add("hidden");
+      }
+    }
+
+    async function loadCatalog() {
+      const params = new URLSearchParams();
+      if (state.filterType) params.set("media_type", state.filterType);
+      if (state.searchQuery) params.set("q", state.searchQuery);
+
+      const data = await api(`/api/catalog?${params.toString()}`);
+      state.items = data.items || [];
+
+      $("main-grid-title").textContent =
+        state.filterType === "movie" ? "Películas" :
+        state.filterType === "series" ? "Series" : "Todo el catálogo";
+
+      renderHero(state.items);
+
+      const continueItems = state.items.filter((x) => x.progress_pct > 0 && x.progress_pct < 96);
+      $("continue-section").classList.toggle("hidden", continueItems.length === 0);
+      $("continue-grid").innerHTML = "";
+      continueItems.forEach((it) => $("continue-grid").appendChild(createMediaCard(it)));
+
+      const watchlistItems = state.items.filter((x) => x.in_watchlist);
+      $("watchlist-section").classList.toggle("hidden", watchlistItems.length === 0);
+      $("watchlist-grid").innerHTML = "";
+      watchlistItems.forEach((it) => $("watchlist-grid").appendChild(createMediaCard(it)));
+
+      const grid = $("catalog-grid");
+      grid.innerHTML = "";
+      if (!state.items.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">No se encontraron películas o series con este filtro.</div>`;
+      } else {
+        state.items.forEach((it) => grid.appendChild(createMediaCard(it)));
+      }
+    }
+
+    async function loadAdminOverview() {
+      const data = await api("/api/admin/overview");
+      $("stat-engine").textContent = (data.engine || "sqlite").toUpperCase();
+      $("stat-media").textContent = String(data.media_count ?? 0);
+      $("stat-users").textContent = String(data.users_count ?? 0);
+      $("stat-media-root").textContent = data.media_root || "/srv/media";
+
+      const mediaTbody = $("admin-media-tbody");
+      mediaTbody.innerHTML = "";
+      for (const m of data.media || []) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${m.id}</td>
+          <td><strong>${escapeHtml(m.title)}</strong>${m.series_name ? " (" + escapeHtml(m.series_name) + ")" : ""}</td>
+          <td>${m.media_type === "series" ? "Serie" : "Película"}</td>
+          <td>${m.size_mb} MB</td>
+          <td>${m.views}</td>
+          <td><button class="btn btn-danger" style="padding:5px 10px;font-size:0.8rem;" onclick="deleteMediaItem(${m.id})">Eliminar</button></td>
+        `;
+        mediaTbody.appendChild(tr);
+      }
+
+      const usersTbody = $("admin-users-tbody");
+      usersTbody.innerHTML = "";
+      for (const u of data.users || []) {
+        const isAdminRow = u.role === "admin";
+        const activeBool = Boolean(Number(u.active));
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${u.id}</td>
+          <td>${escapeHtml(u.username)}</td>
+          <td>${escapeHtml(u.email)}</td>
+          <td><span class="role-badge ${isAdminRow ? "role-admin" : "role-user"}">${escapeHtml(u.role)}</span></td>
+          <td>${activeBool ? "Activa" : "Suspendida"}</td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${isAdminRow ? '<span style="color:var(--muted);font-size:0.8rem;">Principal</span>' : `
+              <button class="btn btn-ghost" style="padding:5px 10px;font-size:0.8rem;" onclick="toggleUserAccount(${u.id})">${activeBool ? "Suspender" : "Activar"}</button>
+              <button class="btn btn-danger" style="padding:5px 10px;font-size:0.8rem;" onclick="deleteUserAccount(${u.id})">Borrar</button>
+            `}
+          </td>
+        `;
+        usersTbody.appendChild(tr);
+      }
+    }
+
+    window.deleteMediaItem = async function (id) {
+      if (!confirm("¿Eliminar este título y su archivo del servidor?")) return;
+      await api(`/api/admin/media/${id}`, { method: "DELETE" });
+      await loadAdminOverview();
     };
-    $("tab-register").onclick = () => {
-      $("tab-register").classList.add("btn-primary");
-      $("tab-login").classList.remove("btn-primary");
-      $("register-form").classList.remove("hidden");
-      $("login-form").classList.add("hidden");
-      $("auth-msg").textContent = "";
+
+    window.toggleUserAccount = async function (id) {
+      await api(`/api/admin/users/${id}/toggle`, { method: "POST" });
+      await loadAdminOverview();
     };
+
+    window.deleteUserAccount = async function (id) {
+      if (!confirm("¿Eliminar esta cuenta de usuario?")) return;
+      await api(`/api/admin/users/${id}`, { method: "DELETE" });
+      await loadAdminOverview();
+    };
+
+    function buildStreamUrl(mediaId, audioIdx, quality) {
+      const params = new URLSearchParams({
+        audio: String(audioIdx ?? 0),
+        quality: quality || "original"
+      });
+      return `/api/stream/${mediaId}?${params.toString()}`;
+    }
+
+    function openPlayer(mediaId) {
+      const item = state.items.find((x) => Number(x.id) === Number(mediaId));
+      if (!item) return;
+      state.currentMedia = item;
+
+      $("player-title").textContent = item.title;
+      $("player-overview").textContent = item.overview || "Sin sinopsis disponible.";
+      const parts = [
+        item.media_type === "series" ? `Serie · T${item.season_num} E${item.episode_num}` : "Película",
+        item.release_year,
+        item.genres,
+        item.rating ? `★ ${item.rating}` : "",
+        item.height ? `${item.height}p` : ""
+      ].filter(Boolean);
+      $("player-meta").textContent = parts.join(" · ");
+
+      const audioSel = $("audio-select");
+      audioSel.innerHTML = "";
+      (item.audio_tracks || [{ index: 0, title: "Audio principal" }]).forEach((tr) => {
+        const opt = document.createElement("option");
+        opt.value = String(tr.index);
+        opt.textContent = tr.title || `Pista ${tr.index + 1}`;
+        audioSel.appendChild(opt);
+      });
+      $("quality-select").value = "original";
+      updateWatchlistBtn();
+
+      const videoEl = $("video-el");
+      videoEl.src = buildStreamUrl(item.id, 0, "original");
+      videoEl.onloadedmetadata = () => {
+        if (item.position_sec > 5 && item.position_sec < (videoEl.duration || 0) - 10) {
+          videoEl.currentTime = item.position_sec;
+        }
+      };
+      videoEl.ontimeupdate = () => {
+        const now = Date.now();
+        if (now - state.lastProgressSent > 8000 && videoEl.currentTime > 0) {
+          state.lastProgressSent = now;
+          sendProgress(videoEl.currentTime, videoEl.duration || 0, null);
+        }
+      };
+      videoEl.onpause = () => {
+        if (videoEl.currentTime > 0) {
+          sendProgress(videoEl.currentTime, videoEl.duration || 0, null);
+        }
+      };
+
+      $("player-modal").classList.remove("hidden");
+      videoEl.play().catch(() => {});
+    }
+
+    function updateWatchlistBtn() {
+      const active = Boolean(state.currentMedia?.in_watchlist);
+      $("watchlist-toggle-btn").textContent = active ? "En Mi lista ✓" : "Añadir a Mi lista";
+    }
+
+    async function sendProgress(pos, dur, watchlistOverride) {
+      if (!state.currentMedia) return;
+      try {
+        const res = await api("/api/progress", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            media_id: state.currentMedia.id,
+            position_sec: pos,
+            duration_sec: dur,
+            in_watchlist: watchlistOverride
+          })
+        });
+        state.currentMedia.position_sec = pos;
+        if (dur > 0) state.currentMedia.duration_sec = dur;
+        if (typeof res.in_watchlist === "boolean") {
+          state.currentMedia.in_watchlist = res.in_watchlist;
+          updateWatchlistBtn();
+        }
+      } catch {}
+    }
+
+    function closePlayer() {
+      const videoEl = $("video-el");
+      if (state.currentMedia && videoEl.currentTime > 0) {
+        sendProgress(videoEl.currentTime, videoEl.duration || 0, null);
+      }
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
+      $("player-modal").classList.add("hidden");
+      state.currentMedia = null;
+      if (!$("catalog-view").classList.contains("hidden")) {
+        loadCatalog();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    // Eventos UI
+    $("tab-login").onclick = () => switchAuthTab("login");
+    $("tab-register").onclick = () => switchAuthTab("register");
 
     $("login-form").onsubmit = async (e) => {
       e.preventDefault();
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: $("login-id").value, password: $("login-pass").value })
-      });
-      const data = await res.json();
-      if (!res.ok) return ($("auth-msg").textContent = data.detail || "Error al entrar");
-      await bootstrapSession();
+      setAuthAlert("");
+      try {
+        const user = await api("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifier: $("login-identifier").value,
+            password: $("login-password").value
+          })
+        });
+        state.user = user;
+        enterApp();
+      } catch (err) {
+        setAuthAlert(err.message);
+      }
     };
 
     $("register-form").onsubmit = async (e) => {
       e.preventDefault();
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: $("reg-user").value, email: $("reg-email").value, password: $("reg-pass").value })
-      });
-      const data = await res.json();
-      if (!res.ok) return ($("auth-msg").textContent = data.detail || "Error al registrar");
-      await bootstrapSession();
-    };
-
-    async function bootstrapSession() {
-      const res = await fetch("/api/me");
-      if (!res.ok) return showView("auth");
-      const data = await res.json();
-      currentUser = data.user;
-
-      $("nav-username").textContent = currentUser.username;
-      $("nav-avatar-box").innerHTML = currentUser.avatar_url
-        ? `<img src="${currentUser.avatar_url}" style="width:100%;height:100%;border-radius:6px;object-fit:cover;" />`
-        : "👤";
-
-      const isAdmin = currentUser.role === "admin";
-      $("nav-admin").classList.toggle("hidden", !isAdmin);
-      $("mob-admin").classList.toggle("hidden", !isAdmin);
-      $("go-admin-from-profiles").classList.toggle("hidden", !isAdmin);
-
-      renderProfiles(data.profiles);
-      showView("profiles");
-    }
-
-    function renderProfiles(profiles) {
-      const box = $("profiles-list");
-      box.innerHTML = "";
-      profiles.forEach(p => {
-        const div = document.createElement("div");
-        div.className = "profile-item";
-        div.innerHTML = `
-          <div class="avatar-box">${p.avatar_url ? `<img src="${p.avatar_url}" />` : "🎬"}</div>
-          <div style="font-weight:700;">${p.username}</div>
-          <div style="font-size:0.75rem;color:var(--muted);">${p.role === "admin" ? "Admin" : "Perfil"}</div>
-        `;
-        div.onclick = async () => {
-          showView("app");
-          await loadCatalog();
-          setSection("home");
-        };
-        box.appendChild(div);
-      });
-    }
-
-    $("avatar-input").onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/profile/avatar", { method: "POST", body: fd });
-      if (res.ok) await bootstrapSession();
-    };
-
-    $("go-admin-from-profiles").onclick = async () => {
-      if (currentUser?.role !== "admin") return;
-      showView("app");
-      await loadCatalog();
-      setSection("admin");
-    };
-
-    $("switch-profile-btn").onclick = () => bootstrapSession();
-    $("back-to-site").onclick = () => setSection("home");
-    $("logout-btn-1").onclick = async () => {
-      await fetch("/api/auth/logout", { method: "POST" });
-      showView("auth");
-    };
-
-    document.querySelectorAll("[data-nav]").forEach(btn => {
-      btn.onclick = () => setSection(btn.dataset.nav);
-    });
-
-    async function loadCatalog() {
-      const res = await fetch("/api/catalog");
-      if (res.ok) {
-        catalog = await res.json();
-        renderCatalog();
-      }
-    }
-
-    function makeCard(item) {
-      const div = document.createElement("div");
-      div.className = "card";
-      div.innerHTML = `
-        <div class="card-poster">
-          ${item.poster_url ? `<img src="${item.poster_url}" loading="lazy" alt="${item.title}" />` : ""}
-        </div>
-        <div class="card-body">
-          <div class="card-title">${item.title}</div>
-          <div class="card-sub">${item.media_type === "tv" ? `T${item.season_num}·E${item.episode_num}` : item.release_year || "Película"} · ★ ${item.rating || "-"}</div>
-        </div>
-      `;
-      div.onclick = () => openPlayer(item);
-      return div;
-    }
-
-    function renderCatalog() {
-      const q = $("search-input").value.trim().toLowerCase();
-      const filtered = catalog.filter(i => {
-        if (currentFilter === "movie" && i.media_type !== "movie") return false;
-        if (currentFilter === "tv" && i.media_type !== "tv") return false;
-        if (currentFilter === "watchlist" && !i.in_watchlist) return false;
-        if (q && !`${i.title} ${i.series_name} ${i.genres}`.toLowerCase().includes(q)) return false;
-        return true;
-      });
-
-      heroItem = filtered[0] || catalog[0] || null;
-      if (heroItem) {
-        $("hero").style.backgroundImage = heroItem.backdrop_url ? `url('${heroItem.backdrop_url}')` : "none";
-        $("hero-title").textContent = heroItem.title;
-        $("hero-desc").textContent = heroItem.overview || "Listo para reproducir en tu red local.";
-        $("hero-list").textContent = heroItem.in_watchlist ? "✓ En mi lista" : "+ Mi lista";
-      }
-
-      const cont = catalog.filter(i => i.position_sec > 5);
-      $("sec-continue").classList.toggle("hidden", cont.length === 0 || currentFilter !== "home");
-      $("row-continue").innerHTML = "";
-      cont.forEach(i => $("row-continue").appendChild(makeCard(i)));
-
-      const titles = { home: "Todo el catálogo", movie: "Películas", tv: "Series y episodios", watchlist: "Mi lista" };
-      $("main-row-title").textContent = titles[currentFilter] || "Catálogo";
-      $("row-main").innerHTML = "";
-      filtered.forEach(i => $("row-main").appendChild(makeCard(i)));
-    }
-
-    $("search-input").oninput = renderCatalog;
-    $("hero-play").onclick = () => heroItem && openPlayer(heroItem);
-    $("hero-list").onclick = async () => {
-      if (!heroItem) return;
-      const res = await fetch("/api/progress", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ media_id: heroItem.id, toggle_watchlist: true })
-      });
-      if (res.ok) await loadCatalog();
-    };
-
-    function applyStreamSource(resumeSec = 0) {
-      if (!activePlayingItem) return;
-      const audioIdx = $("audio-select").value || 0;
-      const quality = $("quality-select").value || "original";
-      const speed = parseFloat($("speed-select").value || "1");
-      const v = $("video-el");
-      v.src = `/stream/${activePlayingItem.id}?audio=${encodeURIComponent(audioIdx)}&quality=${encodeURIComponent(quality)}`;
-      v.playbackRate = speed;
-      v.onloadedmetadata = () => {
-        v.playbackRate = speed;
-        if (resumeSec > 2 && resumeSec < (v.duration || Infinity) - 5) {
-          v.currentTime = resumeSec;
-        }
-        v.play().catch(() => {});
-      };
-    }
-
-    function openPlayer(item) {
-      activePlayingItem = item;
-      $("player-title").textContent = item.title;
-      $("player-modal").classList.remove("hidden");
-
-      const tracks = Array.isArray(item.audio_tracks) ? item.audio_tracks : [];
-      const audioSelect = $("audio-select");
-      audioSelect.innerHTML = "";
-      tracks.forEach((t, idx) => {
-        const opt = document.createElement("option");
-        opt.value = t.index ?? idx;
-        opt.textContent = `${t.title || t.language || "Audio"} (${t.codec || ""})`;
-        audioSelect.appendChild(opt);
-      });
-
-      const hasMultipleAudio = tracks.length > 1;
-      $("audio-control-wrap").classList.toggle("hidden", !hasMultipleAudio);
-      $("tracks-summary").textContent = hasMultipleAudio
-        ? `${tracks.length} pistas de audio detectadas`
-        : "1 pista de audio";
-
-      $("quality-select").value = "original";
-      $("speed-select").value = "1";
-      applyStreamSource(item.position_sec > 5 ? item.position_sec : 0);
-    }
-
-    $("audio-select").onchange = () => {
-      const curTime = $("video-el").currentTime || 0;
-      applyStreamSource(curTime);
-    };
-    $("quality-select").onchange = () => {
-      const curTime = $("video-el").currentTime || 0;
-      applyStreamSource(curTime);
-    };
-    $("speed-select").onchange = () => {
-      $("video-el").playbackRate = parseFloat($("speed-select").value || "1");
-    };
-
-    $("close-player").onclick = async () => {
-      const v = $("video-el");
-      if (activePlayingItem && v.currentTime > 0) {
-        await fetch("/api/progress", {
+      setAuthAlert("");
+      try {
+        const user = await api("/api/auth/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ media_id: activePlayingItem.id, position_sec: v.currentTime, duration_sec: v.duration || 0 })
+          body: JSON.stringify({
+            username: $("reg-username").value,
+            email: $("reg-email").value,
+            password: $("reg-password").value
+          })
         });
-        await loadCatalog();
+        state.user = user;
+        enterApp();
+      } catch (err) {
+        setAuthAlert(err.message);
       }
-      v.pause();
-      v.removeAttribute("src");
-      v.load();
-      activePlayingItem = null;
-      $("player-modal").classList.add("hidden");
     };
 
-    document.querySelectorAll("[data-admin-tab]").forEach(btn => {
-      btn.onclick = () => {
-        const tab = btn.dataset.adminTab;
-        ["upload", "users", "media"].forEach(t => {
-          $(`admin-tab-${t}`).classList.toggle("hidden", tab !== "overview" && tab !== t);
-        });
-      };
+    $("logout-btn").onclick = async () => {
+      await api("/api/auth/logout", { method: "POST" });
+      state.user = null;
+      $("app-view").classList.add("hidden");
+      $("auth-view").classList.remove("hidden");
+    };
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.onclick = () => showNav(btn.dataset.nav, btn.dataset.filter || "");
     });
 
-    async function loadAdmin() {
-      if (currentUser?.role !== "admin") return;
-      const res = await fetch("/api/admin/dashboard");
-      if (!res.ok) return;
-      const d = await res.json();
-      $("st-users").textContent = d.stats.users;
-      $("st-movies").textContent = d.stats.movies;
-      $("st-episodes").textContent = d.stats.episodes;
-      $("st-views").textContent = d.stats.views;
-      $("tmdb-status").textContent = d.has_tmdb ? "✓ API Key conectada" : "Sin API Key configurada";
-      $("sys-status-note").textContent =
-        `Base de datos: ${d.db_engine} · ` +
-        (d.ffmpeg_available
-          ? "✓ FFmpeg activo (remux sin pérdida en Original y cambio de idioma/calidad listos)."
-          : "Aviso: instala ffmpeg en Ubuntu Server para detección de idiomas y cambio de pista/calidad.");
+    $("hero-admin-cta").onclick = () => showNav("admin");
 
-      $("users-tbody").innerHTML = d.users.map(u => `
-        <tr>
-          <td>${u.username}</td>
-          <td>${u.email}</td>
-          <td>${u.role}</td>
-          <td>${u.active ? "Activo" : "Bloqueado"}</td>
-          <td>
-            <button class="btn btn-sm" onclick="toggleUser(${u.id})">${u.active ? "Bloquear" : "Activar"}</button>
-            <button class="btn btn-sm" onclick="deleteUser(${u.id})">Borrar</button>
-          </td>
-        </tr>
-      `).join("");
-
-      $("media-tbody").innerHTML = d.media.map(m => `
-        <tr>
-          <td>${m.title}</td>
-          <td>${m.media_type}</td>
-          <td>${m.size_mb} MB</td>
-          <td>${m.views}</td>
-          <td><button class="btn btn-sm" onclick="deleteMedia(${m.id})">Eliminar</button></td>
-        </tr>
-      `).join("");
-    }
-
-    window.toggleUser = async (id) => {
-      await fetch(`/api/admin/users/${id}/toggle`, { method: "POST" });
-      loadAdmin();
-    };
-    window.deleteUser = async (id) => {
-      await fetch(`/api/admin/users/${id}`, { method: "DELETE" });
-      loadAdmin();
-    };
-    window.deleteMedia = async (id) => {
-      await fetch(`/api/admin/media/${id}`, { method: "DELETE" });
-      loadAdmin();
-      loadCatalog();
+    let searchTimer = null;
+    $("search-input").oninput = (e) => {
+      clearTimeout(searchTimer);
+      const val = e.target.value;
+      searchTimer = setTimeout(() => {
+        state.searchQuery = val;
+        if (!$("catalog-view").classList.contains("hidden")) {
+          loadCatalog();
+        }
+      }, 220);
     };
 
-    $("save-tmdb-key").onclick = async () => {
-      const res = await fetch("/api/admin/tmdb-key", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ api_key: $("tmdb-key-input").value })
-      });
-      if (res.ok) loadAdmin();
+    $("up-type").onchange = (e) => {
+      $("series-fields").classList.toggle("hidden", e.target.value !== "series");
+    };
+
+    $("save-tmdb-btn").onclick = async () => {
+      setUploadAlert("");
+      try {
+        await api("/api/admin/tmdb-key", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ api_key: $("cfg-tmdb-key").value })
+        });
+        setUploadAlert("Clave de TMDb guardada correctamente.", true);
+      } catch (err) {
+        setUploadAlert(err.message);
+      }
     };
 
     $("tmdb-search-btn").onclick = async () => {
-      const q = encodeURIComponent($("tmdb-query").value.trim());
-      const type = $("tmdb-type").value;
+      setUploadAlert("");
+      const q = $("tmdb-query").value.trim();
+      const mType = $("tmdb-type").value;
       if (!q) return;
-      const res = await fetch(`/api/tmdb/search?q=${q}&media_type=${type}`);
-      const list = await res.json();
-      const box = $("tmdb-results");
-      box.innerHTML = "";
-      list.forEach(item => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "btn btn-sm";
-        b.textContent = `${item.title} (${item.year || "?"})`;
-        b.onclick = async () => {
-          const detRes = await fetch(`/api/tmdb/details/${type}/${item.tmdb_id}`);
-          const det = await detRes.json();
-          $("up-title").value = det.title;
-          $("up-type").value = type;
-          if (type === "tv") $("up-series").value = det.title;
-          $("up-year").value = det.year;
-          $("up-genres").value = det.genres;
-          $("up-rating").value = det.rating;
-          $("up-poster").value = det.poster_url;
-          $("up-backdrop").value = det.backdrop_url;
-          $("up-overview").value = det.overview;
-        };
-        box.appendChild(b);
-      });
+      try {
+        const data = await api(`/api/admin/tmdb/search?q=${encodeURIComponent(q)}&media_type=${encodeURIComponent(mType)}`);
+        const box = $("tmdb-results");
+        box.innerHTML = "";
+        for (const r of data.results || []) {
+          const div = document.createElement("div");
+          div.className = "tmdb-item";
+          div.innerHTML = `
+            ${r.poster_url ? `<img src="${escapeAttr(r.poster_url)}" alt="" />` : ""}
+            <div>
+              <div style="font-weight:700;font-size:0.88rem;">${escapeHtml(r.title)}</div>
+              <div style="font-size:0.78rem;color:var(--muted);">${escapeHtml(r.release_year || "")} ${r.rating ? "· ★ " + escapeHtml(r.rating) : ""}</div>
+            </div>
+          `;
+          div.onclick = async () => {
+            const det = await api(`/api/admin/tmdb/details/${r.media_type}/${r.tmdb_id}`);
+            $("up-type").value = r.media_type;
+            $("series-fields").classList.toggle("hidden", r.media_type !== "series");
+            $("up-title").value = det.title || r.title;
+            if (r.media_type === "series" && !$("up-series-name").value) {
+              $("up-series-name").value = det.title || r.title;
+            }
+            $("up-year").value = det.release_year || "";
+            $("up-genres").value = det.genres || "";
+            $("up-rating").value = det.rating || "";
+            $("up-poster").value = det.poster_url || "";
+            $("up-backdrop").value = det.backdrop_url || "";
+            $("up-overview").value = det.overview || "";
+            box.innerHTML = "";
+          };
+          box.appendChild(div);
+        }
+      } catch (err) {
+        setUploadAlert(err.message);
+      }
     };
 
-    // SUBIDA POR TROZOS (CHUNKED UPLOAD) CON PROGRESO REAL
     $("upload-form").onsubmit = async (e) => {
       e.preventDefault();
-      const file = $("up-video-file").files[0];
-      if (!file) return;
+      setUploadAlert("");
+      const fileInput = $("up-file");
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        setUploadAlert("Selecciona un archivo de vídeo antes de subir.");
+        return;
+      }
 
-      const btn = $("upload-submit-btn");
-      const wrap = $("upload-progress-wrap");
-      const fill = $("upload-progress-fill");
-      btn.disabled = true;
-      wrap.classList.remove("hidden");
-      fill.style.width = "0%";
+      const submitBtn = $("upload-submit-btn");
+      submitBtn.disabled = true;
+      $("upload-progress-wrap").classList.remove("hidden");
 
-      const CHUNK_SIZE = 5 * 1024 * 1024;
-      const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
-      const uploadId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const chunkSize = 8 * 1024 * 1024; // 8 MB por bloque
+      const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
+      const uploadId = `up_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
       try {
-        for (let i = 0; i < totalChunks; i++) {
-          const start = i * CHUNK_SIZE;
-          const end = Math.min(file.size, start + CHUNK_SIZE);
-          const slice = file.slice(start, end);
-
+        for (let idx = 0; idx < totalChunks; idx++) {
+          const start = idx * chunkSize;
+          const end = Math.min(file.size, start + chunkSize);
+          const blob = file.slice(start, end);
           const fd = new FormData();
-          fd.append("upload_id", uploadId);
-          fd.append("chunk_index", String(i));
-          fd.append("chunk", slice, file.name);
+          fd.append("file", blob, file.name);
 
-          const chunkRes = await fetch("/api/admin/upload/chunk", { method: "POST", body: fd });
-          if (!chunkRes.ok) {
-            const err = await chunkRes.json();
-            throw new Error(err.detail || "Error subiendo bloque");
-          }
+          const qStr = new URLSearchParams({
+            upload_id: uploadId,
+            chunk_index: String(idx),
+            total_chunks: String(totalChunks)
+          }).toString();
 
-          const pct = Math.round(((i + 1) / totalChunks) * 100);
-          fill.style.width = pct + "%";
-          $("upload-msg").textContent = `Subiendo archivo: ${pct}% (${i + 1}/${totalChunks})`;
+          await api(`/api/admin/upload/chunk?${qStr}`, {
+            method: "POST",
+            body: fd
+          });
+
+          const pct = Math.round(((idx + 1) / totalChunks) * 85);
+          $("upload-progress-bar").style.width = `${pct}%`;
+          $("upload-progress-text").textContent = `Subiendo bloque ${idx + 1} de ${totalChunks} (${pct}%)`;
         }
 
-        $("upload-msg").textContent = "Analizando pistas de audio con ffprobe y publicando...";
-
-        const completeRes = await fetch("/api/admin/upload/complete", {
+        $("upload-progress-text").textContent = "Procesando y publicando en catálogo...";
+        const finalRes = await api("/api/admin/upload/finalize", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -976,34 +1497,56 @@
             filename: file.name,
             title: $("up-title").value,
             media_type: $("up-type").value,
-            series_name: $("up-series").value,
-            season_num: parseInt($("up-season").value || "1", 10),
-            episode_num: parseInt($("up-episode").value || "1", 10),
+            series_name: $("up-series-name").value,
+            season_num: Number($("up-season").value || 1),
+            episode_num: Number($("up-episode").value || 1),
             overview: $("up-overview").value,
             release_year: $("up-year").value,
             genres: $("up-genres").value,
             rating: $("up-rating").value,
             poster_url: $("up-poster").value,
-            backdrop_url: $("up-backdrop").value,
-          }),
+            backdrop_url: $("up-backdrop").value
+          })
         });
 
-        const data = await completeRes.json();
-        if (!completeRes.ok) throw new Error(data.detail || "Error al finalizar publicación");
-
-        const nAudio = (data.audio_tracks || []).length;
-        $("upload-msg").textContent = `✓ Publicado en FORMERFLIX (${nAudio} pista${nAudio === 1 ? "" : "s"} de audio detectada${nAudio === 1 ? "" : "s"})`;
-        e.target.reset();
-        loadAdmin();
-        loadCatalog();
+        $("upload-progress-bar").style.width = "100%";
+        $("upload-progress-text").textContent = "Completado (100%)";
+        setUploadAlert(`Publicado "${finalRes.title}" (${finalRes.size_mb} MB). Ya es visible para todos los usuarios.`, true);
+        $("upload-form").reset();
+        $("series-fields").classList.add("hidden");
+        await loadAdminOverview();
       } catch (err) {
-        $("upload-msg").textContent = "Error: " + err.message;
+        setUploadAlert(err.message);
       } finally {
-        btn.disabled = false;
+        submitBtn.disabled = false;
       }
     };
 
-    bootstrapSession();
+    $("close-player-btn").onclick = closePlayer;
+    $("player-modal").onclick = (e) => {
+      if (e.target === $("player-modal")) closePlayer();
+    };
+
+    $("audio-select").onchange = () => {
+      if (!state.currentMedia) return;
+      const v = $("video-el");
+      const curTime = v.currentTime || 0;
+      v.src = buildStreamUrl(state.currentMedia.id, $("audio-select").value, $("quality-select").value);
+      v.onloadedmetadata = () => {
+        if (curTime > 0) v.currentTime = curTime;
+      };
+      v.play().catch(() => {});
+    };
+
+    $("quality-select").onchange = $("audio-select").onchange;
+
+    $("watchlist-toggle-btn").onclick = () => {
+      if (!state.currentMedia) return;
+      const nextVal = !Boolean(state.currentMedia.in_watchlist);
+      sendProgress($("video-el").currentTime || 0, $("video-el").duration || 0, nextVal);
+    };
+
+    bootSession();
   </script>
 </body>
 </html>
