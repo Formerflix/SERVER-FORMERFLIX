@@ -14,7 +14,7 @@ from typing import Optional
 import httpx
 import pymysql
 from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -23,7 +23,7 @@ TEMPLATES_DIR = Path(os.environ.get("TEMPLATES_DIR", BASE_DIR / "templates"))
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", "/srv/media"))
 MOVIES_DIR = MEDIA_ROOT / "peliculas"
 SERIES_DIR = MEDIA_ROOT / "series"
-UPLOAD_TMP_DIR = Path(os.environ.get("UPLOAD_TMP_DIR", "/tmp/formerflix_uploads"))
+UPLOAD_TMP_DIR = Path(os.environ.get("UPLOAD_TMP_DIR", "/srv/media/.tmp_uploads"))
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "").strip()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "").strip()
@@ -38,7 +38,7 @@ DB_PASS = os.environ.get("DB_PASS", "").strip()
 COOKIE_NAME = "formerflix_session"
 CHUNK_SIZE_LIMIT = 200 * 1024 * 1024  # 200 MB por bloque
 
-app = FastAPI(title="FORMERFLIX", version="2.0.0")
+app = FastAPI(title="FORMERFLIX", version="3.0.0")
 
 
 class DatabaseAdapter:
@@ -204,6 +204,7 @@ def init_db() -> None:
                     backdrop_url VARCHAR(500) NOT NULL DEFAULT '',
                     file_rel_path VARCHAR(500) NOT NULL,
                     audio_tracks_json TEXT,
+                    duration_sec DOUBLE NOT NULL DEFAULT 0,
                     height INT NOT NULL DEFAULT 0,
                     size_mb DOUBLE NOT NULL DEFAULT 0,
                     views INT NOT NULL DEFAULT 0,
@@ -263,6 +264,7 @@ def init_db() -> None:
                     backdrop_url TEXT NOT NULL DEFAULT '',
                     file_rel_path TEXT NOT NULL,
                     audio_tracks_json TEXT,
+                    duration_sec REAL NOT NULL DEFAULT 0,
                     height INTEGER NOT NULL DEFAULT 0,
                     size_mb REAL NOT NULL DEFAULT 0,
                     views INTEGER NOT NULL DEFAULT 0,
@@ -291,6 +293,20 @@ def init_db() -> None:
                 )
                 """
             )
+
+        # Migración suave si media_items existía sin duration_sec
+        try:
+            if db.is_mariadb:
+                col = db.fetchone("SHOW COLUMNS FROM media_items LIKE 'duration_sec'")
+                if not col:
+                    db.execute("ALTER TABLE media_items ADD COLUMN duration_sec DOUBLE NOT NULL DEFAULT 0")
+            else:
+                cols = db.fetchall("PRAGMA table_info(media_items)")
+                col_names = {c.get("name") for c in cols}
+                if "duration_sec" not in col_names:
+                    db.execute("ALTER TABLE media_items ADD COLUMN duration_sec REAL NOT NULL DEFAULT 0")
+        except Exception:
+            pass
 
         existing_admin = db.fetchone("SELECT id FROM users WHERE role = 'admin' LIMIT 1")
         if not existing_admin:
@@ -370,6 +386,7 @@ def resolve_media_path(file_rel_path: str) -> Optional[Path]:
 def probe_media_info(file_path: Path) -> dict:
     tracks = []
     height = 0
+    duration = 0.0
     try:
         cmd = [
             "ffprobe",
@@ -377,12 +394,18 @@ def probe_media_info(file_path: Path) -> dict:
             "quiet",
             "-print_format",
             "json",
+            "-show_format",
             "-show_streams",
             str(file_path),
         ]
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
         if proc.returncode == 0 and proc.stdout:
             data = json.loads(proc.stdout)
+            fmt = data.get("format") or {}
+            try:
+                duration = float(fmt.get("duration") or 0.0)
+            except Exception:
+                duration = 0.0
             audio_idx = 0
             for stream in data.get("streams", []):
                 ctype = stream.get("codec_type")
@@ -398,7 +421,7 @@ def probe_media_info(file_path: Path) -> dict:
         pass
     if not tracks:
         tracks = [{"index": 0, "language": "und", "title": "Audio principal"}]
-    return {"height": height, "audio_tracks": tracks}
+    return {"height": height, "duration_sec": duration, "audio_tracks": tracks}
 
 
 def remux_for_web(src_path: Path, dst_path: Path) -> Path:
@@ -424,7 +447,7 @@ def remux_for_web(src_path: Path, dst_path: Path) -> Path:
             "+faststart",
             str(temp_dst),
         ]
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
         if proc.returncode == 0 and temp_dst.exists() and temp_dst.stat().st_size > 0:
             if src_path != dst_path and src_path.exists():
                 src_path.unlink(missing_ok=True)
@@ -544,7 +567,6 @@ def register(payload: RegisterPayload, response: Response) -> dict:
         if exists:
             raise HTTPException(status_code=409, detail="Ese nombre de usuario o correo ya está registrado.")
 
-        # Rol público siempre 'user': solo la cuenta administradora tiene privilegios de gestión
         uid = db.execute(
             "INSERT INTO users (username, email, password_hash, role, active) VALUES (?, ?, ?, 'user', 1)",
             (username, email, hash_password(payload.password)),
@@ -827,8 +849,8 @@ def finalize_upload(payload: FinalizeUploadPayload, request: Request) -> dict:
                 INSERT INTO media_items (
                     title, media_type, series_name, season_num, episode_num,
                     overview, release_year, genres, rating, poster_url, backdrop_url,
-                    file_rel_path, audio_tracks_json, height, size_mb, views
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+                    file_rel_path, audio_tracks_json, duration_sec, height, size_mb, views
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
                 """,
                 (
                     title,
@@ -844,6 +866,7 @@ def finalize_upload(payload: FinalizeUploadPayload, request: Request) -> dict:
                     payload.backdrop_url.strip(),
                     final_rel,
                     json.dumps(info["audio_tracks"], ensure_ascii=False),
+                    float(info["duration_sec"]),
                     int(info["height"]),
                     size_mb,
                 ),
@@ -898,7 +921,7 @@ def catalog(request: Request, q: str = "", media_type: str = "") -> dict:
 
         prog = progress_map.get(int(r["id"]), {})
         pos = float(prog.get("position_sec") or 0.0)
-        dur = float(prog.get("duration_sec") or 0.0)
+        dur = float(prog.get("duration_sec") or r.get("duration_sec") or 0.0)
         pct = min(100, round((pos / dur) * 100)) if dur > 0 and pos > 0 else 0
 
         items.append(
@@ -916,11 +939,11 @@ def catalog(request: Request, q: str = "", media_type: str = "") -> dict:
                 "poster_url": r.get("poster_url") or "",
                 "backdrop_url": r.get("backdrop_url") or "",
                 "audio_tracks": tracks,
+                "duration_sec": dur,
                 "height": int(r.get("height") or 0),
                 "size_mb": float(r.get("size_mb") or 0.0),
                 "views": int(r.get("views") or 0),
                 "position_sec": pos,
-                "duration_sec": dur,
                 "progress_pct": pct,
                 "in_watchlist": bool(prog.get("in_watchlist")),
             }
@@ -936,7 +959,7 @@ def update_progress(payload: ProgressPayload, request: Request) -> dict:
     dur = max(0.0, float(payload.duration_sec))
 
     with get_db() as db:
-        item = db.fetchone("SELECT id FROM media_items WHERE id = ?", (payload.media_id,))
+        item = db.fetchone("SELECT id, duration_sec FROM media_items WHERE id = ?", (payload.media_id,))
         if not item:
             raise HTTPException(status_code=404, detail="Contenido no encontrado.")
 
@@ -949,7 +972,9 @@ def update_progress(payload: ProgressPayload, request: Request) -> dict:
             if payload.in_watchlist is not None
             else (1 if existing and int(existing.get("in_watchlist") or 0) else 0)
         )
-        final_dur = dur if dur > 0 else (float(existing.get("duration_sec") or 0.0) if existing else 0.0)
+        final_dur = dur if dur > 0 else (float(existing.get("duration_sec") or 0.0) if existing else float(item.get("duration_sec") or 0.0))
+        if dur > 0 and float(item.get("duration_sec") or 0.0) <= 0:
+            db.execute("UPDATE media_items SET duration_sec = ? WHERE id = ?", (dur, payload.media_id))
 
         if db.is_mariadb:
             db.execute(
@@ -994,17 +1019,20 @@ def _iter_file_range(path: Path, start: int, end: int):
             yield data
 
 
-def _stream_transcoded(path: Path, audio_idx: int, quality: str):
+def _stream_transcoded(path: Path, audio_idx: int, quality: str, start_sec: float = 0.0):
     vf_args = []
     if quality == "720p":
         vf_args = ["-vf", "scale=-2:720"]
     elif quality == "480p":
         vf_args = ["-vf", "scale=-2:480"]
 
+    seek_args = ["-ss", f"{max(0.0, start_sec):.2f}"] if start_sec > 0.5 else []
+
     cmd = [
         "ffmpeg",
         "-v",
         "error",
+        *seek_args,
         "-i",
         str(path),
         "-map",
@@ -1049,6 +1077,7 @@ def stream_media(
     request: Request,
     audio: int = 0,
     quality: str = "original",
+    start: float = 0.0,
 ):
     require_user(request)
     with get_db() as db:
@@ -1068,7 +1097,7 @@ def stream_media(
             "Cache-Control": "no-store",
         }
         return StreamingResponse(
-            _stream_transcoded(file_path, int(audio), q_clean),
+            _stream_transcoded(file_path, int(audio), q_clean, float(start or 0.0)),
             media_type="video/mp4",
             headers=headers,
         )
@@ -1081,19 +1110,19 @@ def stream_media(
         match = re.match(r"bytes=(\d+)-(\d*)", range_header.strip())
         if not match:
             raise HTTPException(status_code=416, detail="Rango inválido.")
-        start = int(match.group(1))
-        end = int(match.group(2)) if match.group(2) else file_size - 1
-        if start >= file_size or end >= file_size or start > end:
+        start_byte = int(match.group(1))
+        end_byte = int(match.group(2)) if match.group(2) else file_size - 1
+        if start_byte >= file_size or end_byte >= file_size or start_byte > end_byte:
             raise HTTPException(status_code=416, detail="Rango fuera de límites.")
-        length = end - start + 1
+        length = end_byte - start_byte + 1
         headers = {
-            "Content-Range": f"bytes {start}-{end}/{file_size}",
+            "Content-Range": f"bytes {start_byte}-{end_byte}/{file_size}",
             "Accept-Ranges": "bytes",
             "Content-Length": str(length),
             "Content-Type": mime_type,
         }
         return StreamingResponse(
-            _iter_file_range(file_path, start, end),
+            _iter_file_range(file_path, start_byte, end_byte),
             status_code=206,
             media_type=mime_type,
             headers=headers,
